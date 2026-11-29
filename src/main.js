@@ -1,5 +1,6 @@
 import { PRESETS } from './config.js';
 import { describePlace, getDevicePosition } from './location.js';
+import { applyLook, loadLook, saveLook } from './look.js';
 import { rankRestaurants } from './matching.js';
 import { connectDineout, createSampleSource } from './mcp/client.js';
 import { pickOnMap } from './map.js';
@@ -14,6 +15,7 @@ const source = new URLSearchParams(window.location.search).has('demo')
   : null;
 
 const state = {
+  look: loadLook(),
   company: 'small-family',
   meal: 'brunch',
   maxKm: 10,
@@ -128,7 +130,11 @@ app.addEventListener('click', async (event) => {
   const { set, toggle, value, action } = button.dataset;
   const previousLocation = state.location;
   if (set === 'company') setCompany(value);
-  else if (set === 'maxKm') state.maxKm = Number(value);
+  else if (set === 'look') {
+    state.look = value;
+    applyLook(value);
+    saveLook(value);
+  } else if (set === 'maxKm') state.maxKm = Number(value);
   else if (set) state[set] = value;
   if (toggle) toggleChoice(toggle, value);
   if (action === 'toggle-filters') state.filtersOpen = !state.filtersOpen;
@@ -140,4 +146,5 @@ app.addEventListener('click', async (event) => {
   render();
 });
 
+applyLook(state.look);
 render();

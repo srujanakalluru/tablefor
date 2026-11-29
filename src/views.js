@@ -2,6 +2,7 @@ import {
   COMPANY,
   CUISINES,
   DISTANCES,
+  LOOKS,
   MEALS,
   MUSTS,
   VIBES,
@@ -81,6 +82,7 @@ function restaurantCard({ restaurant: r, why }) {
     r.costForTwo ? `₹${r.costForTwo.toLocaleString('en-IN')} for two` : '',
     r.timings,
   ];
+  const details = meta.filter(Boolean).join(' · ');
   const rating = r.rating ? `<span class="rating">★ ${r.rating}</span>` : '';
   const offer = r.offer
     ? `<span class="card-offer">${escapeHtml(r.offer)}</span>`
@@ -91,7 +93,7 @@ function restaurantCard({ restaurant: r, why }) {
       ${photo}
       <div class="card-body">
         <h3>${escapeHtml(r.name)}</h3>
-        <p class="card-meta">${escapeHtml(meta.filter(Boolean).join(' · '))}</p>
+        <p class="card-meta">${escapeHtml(details)}</p>
         <div class="why">
           ${why.map((reason) => `<span>${escapeHtml(reason)}</span>`).join('')}
         </div>
@@ -128,6 +130,23 @@ function resultsSection({ status, ranked, meal, vibe }) {
         ${VIBE_WORDS[vibe]} ${mealName}</h2>
       <div class="cards">${ranked.map(restaurantCard).join('')}</div>
     </section>`;
+}
+
+function looksStep(selected) {
+  const cards = LOOKS.map(
+    (look) => `
+      <button type="button" class="look" data-set="look"
+        data-value="${look.id}" aria-pressed="${look.id === selected}">
+        <span class="look-swatch" aria-hidden="true">
+          ${look.swatch.map((c) => `<i style="background:${c}"></i>`).join('')}
+        </span>
+        <span class="look-text">
+          <span class="look-name">${look.label}</span>
+          <span class="look-blurb">${look.blurb}</span>
+        </span>
+      </button>`
+  ).join('');
+  return `<div class="looks" role="group" aria-label="Look">${cards}</div>`;
 }
 
 function step(title, body) {
@@ -224,6 +243,7 @@ export function renderPage(state) {
     <main class="layout">
       <section class="hero">
         <h1>Where shall we eat?</h1>
+        ${looksStep(state.look)}
       </section>
       <div class="picker">
         ${connectCard(state)}

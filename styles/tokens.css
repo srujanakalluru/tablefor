@@ -10,6 +10,12 @@
   --accent-warm: #a1542f;
   --swiggy: #fc8019;
   --focus: #3d6b56;
+  --on-sage: #fff;
+  --tile-on: #f8fbf9;
+  --line-strong: #c5d6ca;
+  --note-bg: #e9ede9;
+  --dash: #b9cbbf;
+  --backdrop: rgba(31, 43, 37, 0.5);
   --font-display: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
   --font-body: 'Inter', system-ui, sans-serif;
 }

@@ -51,3 +51,24 @@ export const PRESETS = {
 
 // Whole-country view for the map when the device location is unavailable.
 export const FALLBACK_MAP_VIEW = { lat: 22.5, lng: 79, zoom: 5 };
+
+export const LOOKS = [
+  {
+    id: 'calm',
+    label: 'Calm Table',
+    blurb: 'Airy and calm, like a quiet café.',
+    swatch: ['#3d6b56', '#dfe9e2', '#f0d9cf', '#ffffff'],
+  },
+  {
+    id: 'social',
+    label: 'Social Club',
+    blurb: 'Lively and stylish, like a buzzing bistro.',
+    swatch: ['#f4ad3d', '#b9a3f7', '#2a2040', '#f3ece3'],
+  },
+  {
+    id: 'pop',
+    label: 'Tiffin Pop',
+    blurb: 'Bright and loud, made for big appetites.',
+    swatch: ['#e9452f', '#2fbf8f', '#7cc4ff', '#121212'],
+  },
+];
