@@ -1,8 +1,9 @@
+// Each meal has the hours of the day it is usually eaten, as [from, to].
 export const MEALS = [
-  { id: 'brunch', label: 'Brunch', icon: 'brunch' },
-  { id: 'lunch', label: 'Lunch', icon: 'lunch' },
-  { id: 'dinner', label: 'Dinner', icon: 'dinner' },
-  { id: 'snacks', label: 'Snacks & chai', icon: 'snacks' },
+  { id: 'brunch', label: 'Brunch', icon: 'brunch', hours: [10, 13] },
+  { id: 'lunch', label: 'Lunch', icon: 'lunch', hours: [12, 15.5] },
+  { id: 'dinner', label: 'Dinner', icon: 'dinner', hours: [19, 22.5] },
+  { id: 'snacks', label: 'Snacks & chai', icon: 'snacks', hours: [16, 19] },
 ];
 
 export const COMPANY = [

@@ -77,8 +77,9 @@ function restaurantCard({ restaurant: r, why }) {
   const meta = [
     r.distanceKm == null ? '' : `${r.distanceKm} km`,
     r.area,
-    r.cuisines.join(', '),
+    (r.cuisineNames || r.cuisines).join(', '),
     r.costForTwo ? `₹${r.costForTwo.toLocaleString('en-IN')} for two` : '',
+    r.timings,
   ];
   const rating = r.rating ? `<span class="rating">★ ${r.rating}</span>` : '';
   const offer = r.offer
