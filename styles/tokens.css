@@ -1,0 +1,14 @@
+:root {
+  --bg: #f2f5f1;
+  --card: #ffffff;
+  --ink: #1f2b25;
+  --muted: #5e6d64;
+  --sage: #3d6b56;
+  --sage-soft: #dfe9e2;
+  --blush: #f0d9cf;
+  --line: #d5e0d8;
+  --accent-warm: #a1542f;
+  --focus: #3d6b56;
+  --font-display: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+}
