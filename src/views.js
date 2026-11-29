@@ -44,7 +44,7 @@ function tiles(options, key, selected) {
 const VIBE_WORDS = { quiet: 'quiet', balanced: 'relaxed', lively: 'lively' };
 
 const STATUS_MESSAGES = {
-  connect: 'Connect Swiggy Dineout to see places near you.',
+  connect: 'Connect your Swiggy Dineout to see places near you.',
   locate: 'Choose where you are to see places near you.',
   loading: 'Finding places near you…',
   failed: 'Could not load places. Try again.',
@@ -70,7 +70,73 @@ function hueOf(id) {
   return hue;
 }
 
-function restaurantCard({ restaurant: r, why }) {
+function slotTime(slot) {
+  return slot.displayTime ||
+    slot.at.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+}
+
+function reservePanel(reserve, name) {
+  const note = (text) => `<p class="reserve-note">${escapeHtml(text)}</p>`;
+  const back = '<button type="button" class="btn btn-quiet" ' +
+    'data-action="cancel-reserve">Close</button>';
+  const { status } = reserve;
+  let body = '';
+  if (status === 'loading') body = note('Checking tables for today…');
+  else if (status === 'error') {
+    body = note('Could not check tables right now. Try again.') + back;
+  } else if (status === 'slots') {
+    const open = reserve.slots.filter((slot) => slot.deal);
+    const times = open.map((slot) =>
+      chip(
+        slotTime(slot),
+        `data-action="pick-slot" data-value="${slot.slotId}"`,
+        false
+      )
+    );
+    body = open.length
+      ? `<div class="chips">${times.join('')}</div>`
+      : note('No free tables today. Paid deals are booked in the Swiggy app.');
+    body += back;
+  } else if (status === 'confirm' || status === 'booking') {
+    const busyNow = status === 'booking';
+    const lock = busyNow ? 'disabled' : '';
+    const n = reserve.guests;
+    const guests = `${n} ${n === 1 ? 'guest' : 'guests'}`;
+    body = `
+      <p class="reserve-note">Book a free table at ${escapeHtml(name)} today at
+        <strong>${escapeHtml(slotTime(reserve.pick))}</strong>? It is reserved
+        in your Swiggy account.</p>
+      <div class="reserve-guests">
+        <button type="button" class="btn btn-quiet" data-action="guests-less"
+          aria-label="Fewer guests">−</button>
+        <span>${guests}</span>
+        <button type="button" class="btn btn-quiet" data-action="guests-more"
+          aria-label="More guests">+</button>
+      </div>
+      <button type="button" class="btn" data-action="confirm-booking"
+        ${lock}>${busyNow ? 'Booking…' : 'Confirm booking'}</button>
+      <button type="button" class="btn btn-quiet" data-action="back-to-slots"
+        ${lock}>Back</button>`;
+  } else if (status === 'done') {
+    const when = reserve.booked?.reservationTime || slotTime(reserve.pick);
+    body = note(`Booked. Table for ${reserve.guests} at ${name}, ${when}. ` +
+      'See it in your Swiggy account.') + back;
+  } else if (status === 'failed') {
+    body = note('The booking did not go through. Nothing was reserved.') +
+      '<button type="button" class="btn btn-quiet" ' +
+      'data-action="back-to-slots">Back</button>';
+  }
+  return `<div class="reserve" aria-live="polite">${body}</div>`;
+}
+
+function reserveArea(r, canReserve, reserve) {
+  if (!canReserve) return '';
+  if (reserve?.id === r.id) return reservePanel(reserve, r.name);
+  return `<button type="button" class="btn btn-quiet card-reserve"
+    data-action="reserve" data-value="${escapeHtml(r.id)}">Reserve</button>`;
+}
+
+function restaurantCard({ restaurant: r, why }, { canReserve, reserve }) {
   const photo = r.photo
     ? `<img class="card-photo" src="${escapeHtml(r.photo)}" alt="">`
     : `<div class="card-photo card-mono" style="--hue: ${hueOf(r.id)}">
@@ -98,24 +164,31 @@ function restaurantCard({ restaurant: r, why }) {
           ${why.map((reason) => `<span>${escapeHtml(reason)}</span>`).join('')}
         </div>
         <p class="card-foot">${rating}${offer}</p>
+        ${reserveArea(r, canReserve, reserve)}
       </div>
     </article>`;
 }
 
-function connectCard({ connectError }) {
+function connectCard({ connectError, signedIn }) {
   const error = connectError
     ? `<p class="note">${escapeHtml(connectError)}</p>`
     : '';
+  const action = signedIn
+    ? `<span class="connect-state">Connected</span>
+       <button type="button" class="btn btn-quiet"
+         data-action="sign-out">Disconnect</button>`
+    : '<button type="button" class="btn" data-action="connect">' +
+      'Connect your Swiggy Dineout</button>';
   return `
     <section class="connect">
       <span class="connect-logo" aria-hidden="true">S</span>
       <span class="connect-name">Swiggy Dineout</span>
-      <button type="button" class="btn" data-action="connect">Connect</button>
+      ${action}
       ${error}
     </section>`;
 }
 
-function resultsSection({ status, ranked, meal, vibe }) {
+function resultsSection({ status, ranked, meal, vibe, canReserve, reserve }) {
   const message = status === 'ready' && !ranked.length ? 'empty' : status;
   if (message !== 'ready') {
     return `<section class="results">
@@ -128,7 +201,9 @@ function resultsSection({ status, ranked, meal, vibe }) {
     <section class="results">
       <h2>${count} ${count === 1 ? 'place' : 'places'} for
         ${VIBE_WORDS[vibe]} ${mealName}</h2>
-      <div class="cards">${ranked.map(restaurantCard).join('')}</div>
+      <div class="cards">${ranked
+        .map((item) => restaurantCard(item, { canReserve, reserve }))
+        .join('')}</div>
     </section>`;
 }
 

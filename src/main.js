@@ -1,18 +1,37 @@
-import { PRESETS } from './config.js';
+import { MEALS, PRESETS } from './config.js';
 import { describePlace, getDevicePosition } from './location.js';
 import { applyLook, loadLook, saveLook } from './look.js';
 import { rankRestaurants } from './matching.js';
-import { connectDineout, createSampleSource } from './mcp/client.js';
+import {
+  completeSignIn,
+  isSignedIn,
+  signOut,
+  startSignIn,
+} from './mcp/auth.js';
+import { createSampleSource } from './mcp/client.js';
+import { createDineoutSource } from './mcp/dineout.js';
 import { pickOnMap } from './map.js';
 import { renderPage } from './views.js';
 
 const app = document.getElementById('app');
 let busy = false;
 
-// Sample restaurants show only with ?demo until Dineout sign-in exists.
-const source = new URLSearchParams(window.location.search).has('demo')
-  ? createSampleSource()
-  : null;
+const demo = new URLSearchParams(window.location.search).has('demo');
+const dineout = createDineoutSource();
+const GUESTS = {
+  date: 2,
+  'small-family': 4,
+  'big-family': 8,
+  friends: 4,
+  work: 4,
+};
+
+// Sample restaurants show only with ?demo; otherwise a signed-in visitor
+// searches their own Swiggy Dineout account.
+function currentSource() {
+  if (demo) return createSampleSource();
+  return isSignedIn() ? dineout : null;
+}
 
 const state = {
   look: loadLook(),
@@ -26,6 +45,8 @@ const state = {
   location: null,
   locationError: '',
   connectError: '',
+  signedIn: isSignedIn(),
+  reserve: null,
   restaurants: [],
   loading: false,
   loadFailed: false,
@@ -63,27 +84,119 @@ async function useMapLocation() {
 
 async function connect() {
   try {
-    await connectDineout();
-  } catch {
-    state.connectError = 'Sign-in with Swiggy is not available yet.';
+    await startSignIn();
+  } catch (error) {
+    state.connectError = error.message || 'Could not connect Swiggy Dineout.';
   }
 }
 
+async function disconnect() {
+  await signOut();
+  state.signedIn = false;
+  state.restaurants = [];
+  state.reserve = null;
+}
+
+function handleAuthError(error) {
+  if (error.kind !== 'expired') return false;
+  state.signedIn = false;
+  state.restaurants = [];
+  state.reserve = null;
+  state.connectError = error.message;
+  return true;
+}
+
+function todayIso() {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const month = pad(now.getMonth() + 1);
+  return `${now.getFullYear()}-${month}-${pad(now.getDate())}`;
+}
+
+function slotsForMeal(slots) {
+  const { hours } = MEALS.find((m) => m.id === state.meal);
+  const now = Date.now();
+  const upcoming = slots
+    .map((slot) => ({
+      ...slot,
+      at: new Date(
+        (slot.reservationTime < 1e12 ? slot.reservationTime * 1000
+          : slot.reservationTime)
+      ),
+    }))
+    .filter((slot) => slot.at.getTime() > now)
+    .map((slot) => ({
+      ...slot,
+      deal: (slot.deals || []).find((d) => d.isFree || slot.isFree),
+    }));
+  const inMeal = upcoming.filter((slot) => {
+    const hour = slot.at.getHours() + slot.at.getMinutes() / 60;
+    return hour >= hours[0] && hour < hours[1];
+  });
+  return (inMeal.length ? inMeal : upcoming).slice(0, 8);
+}
+
+async function openReserve(id) {
+  state.reserve = { id, status: 'loading', guests: GUESTS[state.company] };
+  render();
+  try {
+    const slots = await dineout.slots(id, todayIso(), state.location);
+    state.reserve = {
+      ...state.reserve,
+      status: 'slots',
+      slots: slotsForMeal(slots),
+    };
+  } catch (error) {
+    if (handleAuthError(error)) return;
+    state.reserve = { ...state.reserve, status: 'error' };
+  }
+}
+
+async function confirmBooking() {
+  const { id, pick, guests } = state.reserve;
+  state.reserve = { ...state.reserve, status: 'booking' };
+  render();
+  try {
+    const booked = await dineout.book({
+      restaurantId: id,
+      deal: pick.deal,
+      slot: pick,
+      guests,
+      place: state.location,
+    });
+    state.reserve = { ...state.reserve, status: 'done', booked };
+  } catch (error) {
+    if (handleAuthError(error)) return;
+    state.reserve = { ...state.reserve, status: 'failed' };
+  }
+}
+
+function changeGuests(step) {
+  const guests = Math.min(20, Math.max(1, state.reserve.guests + step));
+  state.reserve = { ...state.reserve, guests };
+}
+
+function pickSlot(slotId) {
+  const pick = state.reserve.slots.find((s) => String(s.slotId) === slotId);
+  if (pick?.deal) state.reserve = { ...state.reserve, status: 'confirm', pick };
+}
+
 async function loadRestaurants() {
+  const source = currentSource();
   if (!source || !state.location) return;
   state.loading = true;
   state.loadFailed = false;
   render();
   try {
     state.restaurants = await source.search(state.location);
-  } catch {
-    state.loadFailed = true;
+  } catch (error) {
+    if (!handleAuthError(error)) state.loadFailed = true;
   }
   state.loading = false;
 }
 
 function resultsStatus() {
-  if (!source) return 'connect';
+  if (!currentSource()) return 'connect';
   if (!state.location) return 'locate';
   if (state.loading) return 'loading';
   if (state.loadFailed) return 'failed';
@@ -116,6 +229,7 @@ function render() {
   app.innerHTML = renderPage({
     ...state,
     status: resultsStatus(),
+    canReserve: state.signedIn && !demo,
     ranked: rankRestaurants(state.restaurants, prefs),
   });
   if (selector) app.querySelector(selector)?.focus();
@@ -127,7 +241,15 @@ app.addEventListener('click', async (event) => {
   );
   if (!button || busy) return;
   busy = true;
-  const { set, toggle, value, action } = button.dataset;
+  try {
+    await handleClick(button.dataset);
+  } finally {
+    busy = false;
+    render();
+  }
+});
+
+async function handleClick({ set, toggle, value, action }) {
   const previousLocation = state.location;
   if (set === 'company') setCompany(value);
   else if (set === 'look') {
@@ -139,12 +261,30 @@ app.addEventListener('click', async (event) => {
   if (toggle) toggleChoice(toggle, value);
   if (action === 'toggle-filters') state.filtersOpen = !state.filtersOpen;
   if (action === 'connect') await connect();
+  if (action === 'sign-out') await disconnect();
+  if (action === 'reserve') await openReserve(value);
+  if (action === 'pick-slot') pickSlot(value);
+  if (action === 'confirm-booking') await confirmBooking();
+  if (action === 'cancel-reserve') state.reserve = null;
+  if (action === 'guests-less') changeGuests(-1);
+  if (action === 'guests-more') changeGuests(1);
+  if (action === 'back-to-slots') {
+    state.reserve = { ...state.reserve, status: 'slots', pick: null };
+  }
   if (action === 'near-me') await useDeviceLocation();
   if (action === 'pick-map') await useMapLocation();
   if (state.location !== previousLocation) await loadRestaurants();
-  busy = false;
-  render();
-});
+}
 
-applyLook(state.look);
-render();
+async function start() {
+  applyLook(state.look);
+  try {
+    if (await completeSignIn()) state.signedIn = true;
+  } catch (error) {
+    state.connectError = error.message;
+  }
+  state.signedIn = isSignedIn();
+  render();
+}
+
+start();
