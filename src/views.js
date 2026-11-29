@@ -40,6 +40,82 @@ function tiles(options, key, selected) {
     .join('');
 }
 
+const VIBE_WORDS = { quiet: 'quiet', balanced: 'relaxed', lively: 'lively' };
+
+const STATUS_MESSAGES = {
+  connect: 'Connect Swiggy Dineout to see places near you.',
+  locate: 'Choose where you are to see places near you.',
+  loading: 'Finding places near you…',
+  failed: 'Could not load places. Try again.',
+  empty:
+    'Nothing fits all of that. Try a wider distance, fewer must-haves or a ' +
+    'different cuisine.',
+};
+
+function monogram(name) {
+  return name
+    .replace(/^The /, '')
+    .split(/\s+/)
+    .filter((word) => /^[A-Za-z]/.test(word))
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join('')
+    .toUpperCase();
+}
+
+function hueOf(id) {
+  let hue = 0;
+  for (const char of String(id)) hue = (hue * 31 + char.charCodeAt(0)) % 360;
+  return hue;
+}
+
+function restaurantCard({ restaurant: r, why }) {
+  const photo = r.photo
+    ? `<img class="card-photo" src="${escapeHtml(r.photo)}" alt="">`
+    : `<div class="card-photo card-mono" style="--hue: ${hueOf(r.id)}">
+        ${monogram(r.name)}</div>`;
+  const meta = [
+    r.distanceKm == null ? '' : `${r.distanceKm} km`,
+    r.area,
+    r.cuisines.join(', '),
+    r.costForTwo ? `₹${r.costForTwo.toLocaleString('en-IN')} for two` : '',
+  ];
+  const rating = r.rating ? `<span class="rating">★ ${r.rating}</span>` : '';
+  const offer = r.offer
+    ? `<span class="card-offer">${escapeHtml(r.offer)}</span>`
+    : '';
+
+  return `
+    <article class="card">
+      ${photo}
+      <div class="card-body">
+        <h3>${escapeHtml(r.name)}</h3>
+        <p class="card-meta">${escapeHtml(meta.filter(Boolean).join(' · '))}</p>
+        <div class="why">
+          ${why.map((reason) => `<span>${escapeHtml(reason)}</span>`).join('')}
+        </div>
+        <p class="card-foot">${rating}${offer}</p>
+      </div>
+    </article>`;
+}
+
+function resultsSection({ status, ranked, meal, vibe }) {
+  const message = status === 'ready' && !ranked.length ? 'empty' : status;
+  if (message !== 'ready') {
+    return `<section class="results">
+      <p class="results-note">${STATUS_MESSAGES[message]}</p></section>`;
+  }
+
+  const count = ranked.length;
+  const mealName = MEALS.find((m) => m.id === meal).label.toLowerCase();
+  return `
+    <section class="results">
+      <h2>${count} ${count === 1 ? 'place' : 'places'} for
+        ${VIBE_WORDS[vibe]} ${mealName}</h2>
+      <div class="cards">${ranked.map(restaurantCard).join('')}</div>
+    </section>`;
+}
+
 function step(title, body) {
   return `<section class="step"><h2>${title}</h2>${body}</section>`;
 }
@@ -141,5 +217,6 @@ export function renderPage(state) {
         ${step('What’s the meal?', meal)}
         ${filtersStep(state)}
       </div>
+      ${resultsSection(state)}
     </main>`;
 }

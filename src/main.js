@@ -1,12 +1,17 @@
 import { PRESETS } from './config.js';
-import {
-  describePlace,
-  getDevicePosition,
-} from './location.js';
+import { describePlace, getDevicePosition } from './location.js';
+import { rankRestaurants } from './matching.js';
+import { createSampleSource } from './mcp/client.js';
 import { pickOnMap } from './map.js';
 import { renderPage } from './views.js';
 
 const app = document.getElementById('app');
+let busy = false;
+
+// Sample restaurants show only with ?demo until Dineout sign-in exists.
+const source = new URLSearchParams(window.location.search).has('demo')
+  ? createSampleSource()
+  : null;
 
 const state = {
   company: 'small-family',
@@ -18,6 +23,9 @@ const state = {
   musts: [...PRESETS['small-family'].musts],
   location: null,
   locationError: '',
+  restaurants: [],
+  loading: false,
+  loadFailed: false,
 };
 
 function setCompany(id) {
@@ -50,6 +58,27 @@ async function useMapLocation() {
   }
 }
 
+async function loadRestaurants() {
+  if (!source || !state.location) return;
+  state.loading = true;
+  state.loadFailed = false;
+  render();
+  try {
+    state.restaurants = await source.search(state.location);
+  } catch {
+    state.loadFailed = true;
+  }
+  state.loading = false;
+}
+
+function resultsStatus() {
+  if (!source) return 'connect';
+  if (!state.location) return 'locate';
+  if (state.loading) return 'loading';
+  if (state.loadFailed) return 'failed';
+  return 'ready';
+}
+
 function toggleChoice(key, value) {
   if (key === 'cuisines' && !value) {
     state.cuisines = [];
@@ -71,7 +100,13 @@ function focusSelector({ set, toggle, value, action }) {
 // Rendering replaces the markup, so keyboard focus is put back afterwards.
 function render() {
   const selector = focusSelector(document.activeElement.dataset);
-  app.innerHTML = renderPage(state);
+  const { meal, company, vibe, cuisines, musts, maxKm } = state;
+  const prefs = { meal, company, vibe, cuisines, musts, maxKm };
+  app.innerHTML = renderPage({
+    ...state,
+    status: resultsStatus(),
+    ranked: rankRestaurants(state.restaurants, prefs),
+  });
   if (selector) app.querySelector(selector)?.focus();
 }
 
@@ -79,8 +114,10 @@ app.addEventListener('click', async (event) => {
   const button = event.target.closest(
     '[data-set], [data-toggle], [data-action]'
   );
-  if (!button) return;
+  if (!button || busy) return;
+  busy = true;
   const { set, toggle, value, action } = button.dataset;
+  const previousLocation = state.location;
   if (set === 'company') setCompany(value);
   else if (set === 'maxKm') state.maxKm = Number(value);
   else if (set) state[set] = value;
@@ -88,6 +125,8 @@ app.addEventListener('click', async (event) => {
   if (action === 'toggle-filters') state.filtersOpen = !state.filtersOpen;
   if (action === 'near-me') await useDeviceLocation();
   if (action === 'pick-map') await useMapLocation();
+  if (state.location !== previousLocation) await loadRestaurants();
+  busy = false;
   render();
 });
 
