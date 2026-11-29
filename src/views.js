@@ -42,10 +42,14 @@ function tiles(options, key, selected) {
 const VIBE_WORDS = { quiet: 'quiet', balanced: 'relaxed', lively: 'lively' };
 
 const STATUS_MESSAGES = {
-  connect: 'Connect your Swiggy Dineout to see places near you.',
+  connect: 'Connect to see places near you.',
+  locating: 'Finding where you are…',
   locate: 'Choose where you are to see places near you.',
   loading: 'Finding places near you…',
-  failed: 'Could not load places. Try again.',
+  failed: 'Swiggy Dineout did not respond. Try again in a moment.',
+  busy: 'Swiggy is limiting requests right now. Try again in a minute.',
+  none:
+    'Swiggy Dineout has no places near this spot. Try another location.',
   empty:
     'Nothing fits all of that. Try a wider distance or a different cuisine.',
 };
@@ -67,73 +71,7 @@ function hueOf(id) {
   return hue;
 }
 
-function slotTime(slot) {
-  return slot.displayTime ||
-    slot.at.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
-}
-
-function reservePanel(reserve, name) {
-  const note = (text) => `<p class="reserve-note">${escapeHtml(text)}</p>`;
-  const back = '<button type="button" class="btn btn-quiet" ' +
-    'data-action="cancel-reserve">Close</button>';
-  const { status } = reserve;
-  let body = '';
-  if (status === 'loading') body = note('Checking tables for today…');
-  else if (status === 'error') {
-    body = note('Could not check tables right now. Try again.') + back;
-  } else if (status === 'slots') {
-    const open = reserve.slots.filter((slot) => slot.deal);
-    const times = open.map((slot) =>
-      chip(
-        slotTime(slot),
-        `data-action="pick-slot" data-value="${slot.slotId}"`,
-        false
-      )
-    );
-    body = open.length
-      ? `<div class="chips">${times.join('')}</div>`
-      : note('No free tables today. Paid deals are booked in the Swiggy app.');
-    body += back;
-  } else if (status === 'confirm' || status === 'booking') {
-    const busyNow = status === 'booking';
-    const lock = busyNow ? 'disabled' : '';
-    const n = reserve.guests;
-    const guests = `${n} ${n === 1 ? 'guest' : 'guests'}`;
-    body = `
-      <p class="reserve-note">Book a free table at ${escapeHtml(name)} today at
-        <strong>${escapeHtml(slotTime(reserve.pick))}</strong>? It is reserved
-        in your Swiggy account.</p>
-      <div class="reserve-guests">
-        <button type="button" class="btn btn-quiet" data-action="guests-less"
-          aria-label="Fewer guests">−</button>
-        <span>${guests}</span>
-        <button type="button" class="btn btn-quiet" data-action="guests-more"
-          aria-label="More guests">+</button>
-      </div>
-      <button type="button" class="btn" data-action="confirm-booking"
-        ${lock}>${busyNow ? 'Booking…' : 'Confirm booking'}</button>
-      <button type="button" class="btn btn-quiet" data-action="back-to-slots"
-        ${lock}>Back</button>`;
-  } else if (status === 'done') {
-    const when = reserve.booked?.reservationTime || slotTime(reserve.pick);
-    body = note(`Booked. Table for ${reserve.guests} at ${name}, ${when}. ` +
-      'See it in your Swiggy account.') + back;
-  } else if (status === 'failed') {
-    body = note('The booking did not go through. Nothing was reserved.') +
-      '<button type="button" class="btn btn-quiet" ' +
-      'data-action="back-to-slots">Back</button>';
-  }
-  return `<div class="reserve" aria-live="polite">${body}</div>`;
-}
-
-function reserveArea(r, canReserve, reserve) {
-  if (!canReserve) return '';
-  if (reserve?.id === r.id) return reservePanel(reserve, r.name);
-  return `<button type="button" class="btn btn-quiet card-reserve"
-    data-action="reserve" data-value="${escapeHtml(r.id)}">Reserve</button>`;
-}
-
-function restaurantCard({ restaurant: r, why }, { canReserve, reserve }) {
+function restaurantCard({ restaurant: r, why }) {
   const photo = r.photo
     ? `<img class="card-photo" src="${escapeHtml(r.photo)}" alt="">`
     : `<div class="card-photo card-mono" style="--hue: ${hueOf(r.id)}">
@@ -161,7 +99,6 @@ function restaurantCard({ restaurant: r, why }, { canReserve, reserve }) {
           ${why.map((reason) => `<span>${escapeHtml(reason)}</span>`).join('')}
         </div>
         <p class="card-foot">${rating}${offer}</p>
-        ${reserveArea(r, canReserve, reserve)}
       </div>
     </article>`;
 }
@@ -174,8 +111,8 @@ function connectCard({ connectError, signedIn }) {
     ? `<span class="connect-state">Connected</span>
        <button type="button" class="btn btn-quiet"
          data-action="sign-out">Disconnect</button>`
-    : '<button type="button" class="btn" data-action="connect">' +
-      'Connect your Swiggy Dineout</button>';
+    : `<button type="button" class="btn" data-action="connect">
+        Connect</button>`;
   return `
     <section class="connect">
       <span class="connect-logo" aria-hidden="true">S</span>
@@ -185,7 +122,7 @@ function connectCard({ connectError, signedIn }) {
     </section>`;
 }
 
-const PLACEHOLDER_STATUSES = ['connect', 'locate', 'loading'];
+const PLACEHOLDER_STATUSES = ['connect', 'locating', 'locate', 'loading'];
 
 // Empty cards hold the space until there are places to show.
 function placeholderCards(status) {
@@ -203,7 +140,29 @@ function placeholderCards(status) {
     ${card.repeat(6)}</div>`;
 }
 
-function resultsSection({ status, ranked, meal, vibe, canReserve, reserve }) {
+// Six places a page: three rows of two cards on wide screens.
+const PAGE_SIZE = 6;
+
+function pager(page, pages) {
+  if (pages < 2) return '';
+  const step = (label, to, disabled) =>
+    `<button type="button" class="btn btn-quiet" data-action="page"
+      data-value="${to}" ${disabled ? 'disabled' : ''}>${label}</button>`;
+  const numbers = Array.from({ length: pages }, (_, i) => i + 1).map((n) =>
+    n === page
+      ? `<span class="pager-current" aria-current="page">${n}</span>`
+      : `<button type="button" class="pager-number" data-action="page"
+          data-value="${n}" aria-label="Page ${n}">${n}</button>`
+  );
+  return `
+    <nav class="pager" aria-label="Result pages">
+      ${step('Previous', page - 1, page === 1)}
+      ${numbers.join('')}
+      ${step('Next', page + 1, page === pages)}
+    </nav>`;
+}
+
+function resultsSection({ status, ranked, meal, vibe, page }) {
   const message = status === 'ready' && !ranked.length ? 'empty' : status;
   if (message !== 'ready') {
     const cards = PLACEHOLDER_STATUSES.includes(message)
@@ -216,13 +175,15 @@ function resultsSection({ status, ranked, meal, vibe, canReserve, reserve }) {
 
   const count = ranked.length;
   const mealName = MEALS.find((m) => m.id === meal).label.toLowerCase();
+  const pages = Math.ceil(count / PAGE_SIZE);
+  const current = Math.min(page, pages);
+  const shown = ranked.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
   return `
     <section class="results">
       <h2>${count} ${count === 1 ? 'place' : 'places'} for
         ${VIBE_WORDS[vibe]} ${mealName}</h2>
-      <div class="cards">${ranked
-        .map((item) => restaurantCard(item, { canReserve, reserve }))
-        .join('')}</div>
+      <div class="cards">${shown.map(restaurantCard).join('')}</div>
+      ${pager(current, pages)}
     </section>`;
 }
 

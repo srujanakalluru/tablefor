@@ -1,4 +1,4 @@
-import { LOOKS, MEALS } from './config.js';
+import { LOOKS } from './config.js';
 import { describePlace, getDevicePosition } from './location.js';
 import { applyLook, loadLook, saveLook } from './look.js';
 import { rankRestaurants } from './matching.js';
@@ -9,7 +9,11 @@ import {
   startSignIn,
 } from './mcp/auth.js';
 import { createSampleSource } from './mcp/client.js';
-import { createDineoutSource } from './mcp/dineout.js';
+import {
+  BusyError,
+  clearCache,
+  createDineoutSource,
+} from './mcp/dineout.js';
 import { pickOnMap } from './map.js';
 import { renderPage } from './views.js';
 
@@ -18,14 +22,6 @@ let busy = false;
 
 const demo = new URLSearchParams(window.location.search).has('demo');
 const dineout = createDineoutSource();
-const GUESTS = {
-  date: 2,
-  'small-family': 4,
-  'big-family': 8,
-  friends: 4,
-  work: 4,
-};
-
 // Sample restaurants show only with ?demo; otherwise a signed-in visitor
 // searches their own Swiggy Dineout account.
 function currentSource() {
@@ -39,12 +35,12 @@ const state = {
   meal: 'brunch',
   maxKm: 10,
   cuisines: [],
-  filtersOpen: false,
+  filtersOpen: true,
+  page: 1,
   location: null,
   locationError: '',
   connectError: '',
   signedIn: isSignedIn(),
-  reserve: null,
   restaurants: [],
   loading: false,
   loadFailed: false,
@@ -101,114 +97,58 @@ async function connect() {
 
 async function disconnect() {
   await signOut();
+  searches.clear();
+  clearCache();
   state.signedIn = false;
   state.restaurants = [];
-  state.reserve = null;
 }
 
 function handleAuthError(error) {
   if (error.kind !== 'expired') return false;
+  searches.clear();
+  clearCache();
   state.signedIn = false;
   state.restaurants = [];
-  state.reserve = null;
   state.connectError = error.message;
   return true;
 }
 
-function todayIso() {
-  const now = new Date();
-  const pad = (n) => String(n).padStart(2, '0');
-  const month = pad(now.getMonth() + 1);
-  return `${now.getFullYear()}-${month}-${pad(now.getDate())}`;
-}
-
-function slotsForMeal(slots) {
-  const { hours } = MEALS.find((m) => m.id === state.meal);
-  const now = Date.now();
-  const upcoming = slots
-    .map((slot) => ({
-      ...slot,
-      at: new Date(
-        (slot.reservationTime < 1e12 ? slot.reservationTime * 1000
-          : slot.reservationTime)
-      ),
-    }))
-    .filter((slot) => slot.at.getTime() > now)
-    .map((slot) => ({
-      ...slot,
-      deal: (slot.deals || []).find((d) => d.isFree || slot.isFree),
-    }));
-  const inMeal = upcoming.filter((slot) => {
-    const hour = slot.at.getHours() + slot.at.getMinutes() / 60;
-    return hour >= hours[0] && hour < hours[1];
-  });
-  return (inMeal.length ? inMeal : upcoming).slice(0, 8);
-}
-
-async function openReserve(id) {
-  state.reserve = { id, status: 'loading', guests: GUESTS[state.company] };
-  render();
-  try {
-    const slots = await dineout.slots(id, todayIso(), state.location);
-    state.reserve = {
-      ...state.reserve,
-      status: 'slots',
-      slots: slotsForMeal(slots),
-    };
-  } catch (error) {
-    if (handleAuthError(error)) return;
-    state.reserve = { ...state.reserve, status: 'error' };
-  }
-}
-
-async function confirmBooking() {
-  const { id, pick, guests } = state.reserve;
-  state.reserve = { ...state.reserve, status: 'booking' };
-  render();
-  try {
-    const booked = await dineout.book({
-      restaurantId: id,
-      deal: pick.deal,
-      slot: pick,
-      guests,
-      place: state.location,
-    });
-    state.reserve = { ...state.reserve, status: 'done', booked };
-  } catch (error) {
-    if (handleAuthError(error)) return;
-    state.reserve = { ...state.reserve, status: 'failed' };
-  }
-}
-
-function changeGuests(step) {
-  const guests = Math.min(20, Math.max(1, state.reserve.guests + step));
-  state.reserve = { ...state.reserve, guests };
-}
-
-function pickSlot(slotId) {
-  const pick = state.reserve.slots.find((s) => String(s.slotId) === slotId);
-  if (pick?.deal) state.reserve = { ...state.reserve, status: 'confirm', pick };
-}
+// Results are kept per look, company and place, so switching back is
+// instant. Signing out or a failed search does not fill the cache.
+const searches = new Map();
 
 async function loadRestaurants() {
   const source = currentSource();
   if (!source || !state.location) return;
+  const { lat, lng } = state.location;
+  const { look, company } = state;
+  const key = `${source.kind}|${look}|${company}|${lat},${lng}`;
+  if (searches.has(key)) {
+    state.restaurants = searches.get(key);
+    state.loadFailed = false;
+    return;
+  }
   state.loading = true;
   state.loadFailed = false;
   render();
   try {
-    state.restaurants = await source.search(state.location);
+    state.restaurants = await source.search(state.location, { look, company });
+    searches.set(key, state.restaurants);
   } catch (error) {
-    if (!handleAuthError(error)) state.loadFailed = true;
+    if (!handleAuthError(error)) {
+      state.loadFailed = error instanceof BusyError ? 'busy' : 'failed';
+    }
   }
   state.loading = false;
 }
 
 function resultsStatus() {
   if (!currentSource()) return 'connect';
+  if (state.locating) return 'locating';
   if (!state.location) return 'locate';
   if (state.loading) return 'loading';
-  if (state.loadFailed) return 'failed';
+  if (state.loadFailed) return state.loadFailed;
+  if (!state.restaurants.length) return 'none';
   return 'ready';
 }
 
@@ -240,7 +180,6 @@ function render() {
     ...state,
     vibe,
     status: resultsStatus(),
-    canReserve: state.signedIn && !demo,
     ranked: rankRestaurants(state.restaurants, prefs),
   });
   if (selector) app.querySelector(selector)?.focus();
@@ -260,28 +199,38 @@ app.addEventListener('click', async (event) => {
   }
 });
 
+function scrollToResults() {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelector('.results')?.scrollIntoView({
+    behavior: still ? 'auto' : 'smooth',
+    block: 'start',
+  });
+}
+
 async function handleClick({ set, toggle, value, action }) {
   const previousLocation = state.location;
-  if (set === 'company') setCompany(value);
-  else if (set === 'look') {
+  // Paging keeps the page; any other choice changes the list, so it starts
+  // again from the first page.
+  if (action === 'page') {
+    state.page = Number(value);
+    requestAnimationFrame(scrollToResults);
+    return;
+  }
+  state.page = 1;
+  if (set === 'company') {
+    setCompany(value);
+    await loadRestaurants();
+  } else if (set === 'look') {
     state.look = value;
     applyLook(value);
     saveLook(value);
+    await loadRestaurants();
   } else if (set === 'maxKm') state.maxKm = Number(value);
   else if (set) state[set] = value;
   if (toggle) toggleChoice(toggle, value);
   if (action === 'toggle-filters') state.filtersOpen = !state.filtersOpen;
   if (action === 'connect') await connect();
   if (action === 'sign-out') await disconnect();
-  if (action === 'reserve') await openReserve(value);
-  if (action === 'pick-slot') pickSlot(value);
-  if (action === 'confirm-booking') await confirmBooking();
-  if (action === 'cancel-reserve') state.reserve = null;
-  if (action === 'guests-less') changeGuests(-1);
-  if (action === 'guests-more') changeGuests(1);
-  if (action === 'back-to-slots') {
-    state.reserve = { ...state.reserve, status: 'slots', pick: null };
-  }
   if (action === 'near-me') await useDeviceLocation();
   if (action === 'pick-map') await useMapLocation();
   if (state.location !== previousLocation) await loadRestaurants();
@@ -290,12 +239,32 @@ async function handleClick({ set, toggle, value, action }) {
 async function start() {
   applyLook(state.look);
   try {
-    if (await completeSignIn()) state.signedIn = true;
+    // A new sign-in may be a different account, so nothing old is reused.
+    if (await completeSignIn()) {
+      state.signedIn = true;
+      clearCache();
+    }
   } catch (error) {
     state.connectError = error.message;
   }
   state.signedIn = isSignedIn();
   render();
+
+  // Near me is the default: once places can be searched, the device location
+  // is tried straight away. A refusal shows the usual location message.
+  if (!currentSource()) return;
+  busy = true;
+  state.locating = true;
+  render();
+  try {
+    await useDeviceLocation();
+    state.locating = false;
+    if (state.location) await loadRestaurants();
+  } finally {
+    busy = false;
+    state.locating = false;
+    render();
+  }
 }
 
 start();
