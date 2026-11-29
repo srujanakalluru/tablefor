@@ -39,10 +39,10 @@ input:focus-visible {
 .top {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 10px 16px;
+  padding: 12px 19px;
 }
 
 .brand {
@@ -55,10 +55,10 @@ input:focus-visible {
 
 .layout {
   display: grid;
-  gap: 14px;
+  gap: 17px;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0 16px 20px;
+  padding: 0 19px 24px;
 }
 
 .hero h1 {

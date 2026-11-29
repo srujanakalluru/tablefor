@@ -4,8 +4,6 @@ import {
   DISTANCES,
   LOOKS,
   MEALS,
-  MUSTS,
-  VIBES,
 } from './config.js';
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
@@ -49,8 +47,7 @@ const STATUS_MESSAGES = {
   loading: 'Finding places near you…',
   failed: 'Could not load places. Try again.',
   empty:
-    'Nothing fits all of that. Try a wider distance, fewer must-haves or a ' +
-    'different cuisine.',
+    'Nothing fits all of that. Try a wider distance or a different cuisine.',
 };
 
 function monogram(name) {
@@ -188,11 +185,33 @@ function connectCard({ connectError, signedIn }) {
     </section>`;
 }
 
+const PLACEHOLDER_STATUSES = ['connect', 'locate', 'loading'];
+
+// Empty cards hold the space until there are places to show.
+function placeholderCards(status) {
+  const card = `
+    <div class="card card-placeholder">
+      <div class="card-photo"></div>
+      <div class="card-body">
+        <span class="bar bar-title"></span>
+        <span class="bar"></span>
+        <span class="bar bar-short"></span>
+      </div>
+    </div>`;
+  const loading = status === 'loading' ? ' is-loading' : '';
+  return `<div class="cards${loading}" aria-hidden="true">
+    ${card.repeat(6)}</div>`;
+}
+
 function resultsSection({ status, ranked, meal, vibe, canReserve, reserve }) {
   const message = status === 'ready' && !ranked.length ? 'empty' : status;
   if (message !== 'ready') {
+    const cards = PLACEHOLDER_STATUSES.includes(message)
+      ? placeholderCards(message)
+      : '';
     return `<section class="results">
-      <p class="results-note">${STATUS_MESSAGES[message]}</p></section>`;
+      <p class="results-note">${STATUS_MESSAGES[message]}</p>
+      ${cards}</section>`;
   }
 
   const count = ranked.length;
@@ -252,19 +271,13 @@ function group(label, chips) {
 }
 
 function filtersStep(state) {
-  const labelOf = (list, id) => list.find((o) => o.id === id).label;
   const summary = [
     DISTANCES.find((d) => d.km === state.maxKm).label,
-    labelOf(VIBES, state.vibe),
     ...state.cuisines,
-    ...state.musts.map((id) => labelOf(MUSTS, id)),
   ].join(' · ');
 
   const distance = DISTANCES.map((d) =>
     chip(d.label, `data-set="maxKm" data-value="${d.km}"`, state.maxKm === d.km)
-  );
-  const vibe = VIBES.map((v) =>
-    chip(v.label, `data-set="vibe" data-value="${v.id}"`, state.vibe === v.id)
   );
   const cuisine = [
     chip('Any', 'data-toggle="cuisines" data-value=""', !state.cuisines.length),
@@ -276,13 +289,6 @@ function filtersStep(state) {
       )
     ),
   ];
-  const musts = MUSTS.map((m) =>
-    chip(
-      m.label,
-      `data-toggle="musts" data-value="${m.id}"`,
-      state.musts.includes(m.id)
-    )
-  );
 
   return `
     <section class="step panel">
@@ -297,9 +303,7 @@ function filtersStep(state) {
       </button>
       <div class="panel-body" ${state.filtersOpen ? '' : 'hidden'}>
         ${group('Distance', distance)}
-        ${group('Vibe', vibe)}
         ${group('Cuisine', cuisine)}
-        ${group('Must have', musts)}
       </div>
     </section>`;
 }

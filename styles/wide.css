@@ -1,12 +1,12 @@
 .top {
-  padding: 14px 28px;
+  padding: 17px 34px;
 }
 
 .layout {
   grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
   align-items: start;
-  gap: 16px 32px;
-  padding: 4px 28px 28px;
+  gap: 19px 38px;
+  padding: 4px 34px 34px;
 }
 
 .hero {
@@ -27,7 +27,7 @@
 
 .cards {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 17px;
 }
 
 .card {
@@ -37,9 +37,13 @@
 .card-photo {
   width: auto;
   height: 104px;
-  margin: 8px 8px 0;
+  margin: 10px 10px 0;
 }
 
 .card-body {
-  padding: 12px 14px;
+  padding: 14px 17px;
+}
+
+.cards .card-placeholder:nth-child(n + 4) {
+  display: flex;
 }

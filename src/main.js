@@ -1,4 +1,4 @@
-import { MEALS, PRESETS } from './config.js';
+import { LOOKS, MEALS } from './config.js';
 import { describePlace, getDevicePosition } from './location.js';
 import { applyLook, loadLook, saveLook } from './look.js';
 import { rankRestaurants } from './matching.js';
@@ -40,8 +40,6 @@ const state = {
   maxKm: 10,
   cuisines: [],
   filtersOpen: false,
-  vibe: PRESETS['small-family'].vibe,
-  musts: [...PRESETS['small-family'].musts],
   location: null,
   locationError: '',
   connectError: '',
@@ -54,8 +52,6 @@ const state = {
 
 function setCompany(id) {
   state.company = id;
-  state.vibe = PRESETS[id].vibe;
-  state.musts = [...PRESETS[id].musts];
 }
 
 const LOCATION_ERRORS = {
@@ -237,10 +233,12 @@ function focusSelector({ set, toggle, value, action }) {
 // Rendering replaces the markup, so keyboard focus is put back afterwards.
 function render() {
   const selector = focusSelector(document.activeElement.dataset);
-  const { meal, company, vibe, cuisines, musts, maxKm, look } = state;
-  const prefs = { meal, company, vibe, cuisines, musts, maxKm, look };
+  const { meal, company, cuisines, maxKm, look } = state;
+  const vibe = LOOKS.find((l) => l.id === look).vibe;
+  const prefs = { meal, company, vibe, cuisines, maxKm, look };
   app.innerHTML = renderPage({
     ...state,
+    vibe,
     status: resultsStatus(),
     canReserve: state.signedIn && !demo,
     ranked: rankRestaurants(state.restaurants, prefs),

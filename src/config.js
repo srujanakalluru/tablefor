@@ -14,12 +14,6 @@ export const COMPANY = [
   { id: 'work', label: 'Work', icon: 'work' },
 ];
 
-export const VIBES = [
-  { id: 'quiet', label: 'Quiet' },
-  { id: 'balanced', label: 'Easygoing' },
-  { id: 'lively', label: 'Lively' },
-];
-
 export const DISTANCES = [
   { km: 3, label: 'Within 3 km' },
   { km: 5, label: 'Within 5 km' },
@@ -36,19 +30,7 @@ export const CUISINES = [
   'Café & bakery',
 ];
 
-export const MUSTS = [
-  { id: 'bar', label: 'Serves drinks' },
-];
-
 // Choosing who is coming pre-selects these. Everything stays editable.
-export const PRESETS = {
-  date: { vibe: 'quiet', musts: [] },
-  'small-family': { vibe: 'quiet', musts: [] },
-  'big-family': { vibe: 'balanced', musts: [] },
-  friends: { vibe: 'lively', musts: [] },
-  work: { vibe: 'balanced', musts: [] },
-};
-
 // Whole-country view for the map when the device location is unavailable.
 export const FALLBACK_MAP_VIEW = { lat: 22.5, lng: 79, zoom: 5 };
 
@@ -56,19 +38,22 @@ export const LOOKS = [
   {
     id: 'calm',
     label: 'Calm Table',
-    blurb: 'Airy and calm, like a quiet café.',
+    vibe: 'quiet',
+    blurb: 'Airy and calm',
     swatch: ['#3d6b56', '#dfe9e2', '#f0d9cf', '#ffffff'],
   },
   {
     id: 'social',
     label: 'Social Club',
-    blurb: 'Lively and stylish, like a buzzing bistro.',
-    swatch: ['#f4ad3d', '#b9a3f7', '#2a2040', '#f3ece3'],
+    vibe: 'lively',
+    blurb: 'Lively and stylish',
+    swatch: ['#f4ad3d', '#cdbcfa', '#453d63', '#f3ece3'],
   },
   {
     id: 'pop',
     label: 'Tiffin Pop',
-    blurb: 'Bright and loud, made for big appetites.',
+    vibe: 'lively',
+    blurb: 'Bright and loud',
     swatch: ['#e9452f', '#2fbf8f', '#7cc4ff', '#121212'],
   },
 ];

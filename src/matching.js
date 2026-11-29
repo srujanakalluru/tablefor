@@ -10,10 +10,6 @@ const GOOD_FOR_COPY = {
   work: 'Easy to talk business',
 };
 
-const FEATURE_COPY = {
-  bar: 'Full bar',
-};
-
 const VIBE_COPY = {
   quiet: 'Quiet room',
   balanced: 'Relaxed buzz',
@@ -77,9 +73,6 @@ export function scoreRestaurant(r, p) {
   if (p.company === 'date' && r.crowd === 'busy' && !r.crowdGuessed) {
     return { out: 'too busy' };
   }
-  if (p.musts.some((m) => !r.features.includes(m))) {
-    return { out: 'missing a must-have' };
-  }
 
   let score = 0;
   const why = [];
@@ -114,7 +107,6 @@ export function scoreRestaurant(r, p) {
 
   score += lookTaste(r, p.look, why);
 
-  p.musts.forEach((m) => why.push(FEATURE_COPY[m]));
 
   const rating = Number.isFinite(r.rating) ? r.rating : WEIGHTS.baseRating;
   const km = hasDistance ? r.distanceKm : WEIGHTS.unknownKm;
@@ -128,25 +120,18 @@ export function scoreRestaurant(r, p) {
 
 // Each look nudges the ranking toward its own kind of place.
 const LOOK_TASTE = {
-  calm: { vibe: { quiet: 2, lively: -2 }, crowd: { calm: 1, busy: -3 },
-    tier: { high: 2, local: -1 } },
-  social: { vibe: { lively: 2, quiet: -1 }, crowd: {},
-    tier: { high: 1, mid: 1, local: -2 } },
-  pop: { vibe: { lively: 1 }, crowd: { busy: 1 },
-    tier: { local: 3, mid: 1, high: -3 } },
+  calm: { crowd: { calm: 1, busy: -3 }, tier: { high: 2, local: -1 } },
+  social: { crowd: {}, tier: { high: 1, mid: 1, local: -2 } },
+  pop: { crowd: { busy: 1 }, tier: { local: 3, mid: 1, high: -3 } },
 };
 
 function lookTaste(r, look, why) {
   const taste = LOOK_TASTE[look];
   if (!taste) return 0;
-  const vibeGain = taste.vibe[r.vibe] || 0;
   const tierGain = taste.tier[r.tier] || 0;
-  if (vibeGain > 0 && r.vibe) {
-    why.push((r.vibeGuessed ? VIBE_GUESS_COPY : VIBE_COPY)[r.vibe]);
-  }
   if (tierGain > 0 && r.tier === 'high') why.push(TIER_COPY.high);
   if (tierGain > 0 && r.tier === 'local') why.push('Likely casual');
-  return vibeGain + tierGain + (taste.crowd[r.crowd] || 0);
+  return tierGain + (taste.crowd[r.crowd] || 0);
 }
 
 export function rankRestaurants(list, prefs) {
