@@ -170,6 +170,8 @@ export function isSignedIn() {
   return Boolean(saved()?.tokens);
 }
 
+let refreshing = null;
+
 async function refresh() {
   const { client, tokens } = saved();
   const res = await post('/auth/token', {
@@ -187,10 +189,15 @@ async function refresh() {
 export async function getAccessToken({ force = false } = {}) {
   const current = saved();
   if (!current?.tokens) {
-    throw new AuthError('expired', 'Connect your Swiggy Dineout to continue.');
+    throw new AuthError('expired', 'Connect to continue.');
   }
   if (force || current.tokens.expiresAt - Date.now() < EXPIRY_MARGIN_MS) {
-    await refresh();
+    // Parallel calls share one refresh, since each refresh replaces the
+    // refresh token and a second one would use a spent token.
+    refreshing ??= refresh().finally(() => {
+      refreshing = null;
+    });
+    await refreshing;
   }
   return saved().tokens.access;
 }
