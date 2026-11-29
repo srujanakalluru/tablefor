@@ -27,7 +27,7 @@ const TIER_COPY = { high: 'Upscale' };
 // The tier each kind of company usually wants. Friends are happy with any.
 const WANTED_TIER = {
   date: 'high',
-  'small-family': 'high',
+  'small-family': 'mid',
   work: 'high',
 };
 
@@ -42,7 +42,6 @@ const WEIGHTS = {
   perRatingPoint: 4,
   perKm: 0.15,
   unknownKm: 5,
-  minimum: 2,
 };
 
 // A place must be open for at least this many hours of the meal's window.
@@ -91,7 +90,7 @@ export function scoreRestaurant(r, p) {
 
   if (r.tier && r.tier === WANTED_TIER[p.company]) {
     score += WEIGHTS.wantedTier;
-    why.push(TIER_COPY[r.tier]);
+    if (TIER_COPY[r.tier]) why.push(TIER_COPY[r.tier]);
   }
 
   if (p.company === 'small-family' || p.company === 'date') {
@@ -105,33 +104,154 @@ export function scoreRestaurant(r, p) {
     score += WEIGHTS.busyForFriends;
   }
 
-  score += lookTaste(r, p.look, why);
-
+  const look = lookTaste(r, p.look);
+  const company = companyTaste(r, p.company);
+  score += look.score + company.score;
+  why.unshift(...company.why, ...look.why);
 
   const rating = Number.isFinite(r.rating) ? r.rating : WEIGHTS.baseRating;
   const km = hasDistance ? r.distanceKm : WEIGHTS.unknownKm;
   score +=
     (rating - WEIGHTS.baseRating) * WEIGHTS.perRatingPoint -
     km * WEIGHTS.perKm;
-  if (score < WEIGHTS.minimum) return { out: 'weak fit' };
 
   return { score, why: [...new Set(why)].slice(0, 4) };
 }
 
-// Each look nudges the ranking toward its own kind of place.
+// Each look pulls the ranking strongly toward its own kind of place, enough
+// to outweigh small differences in distance and rating: Calm Table toward
+// quiet, upscale, well-rated rooms; Social Club toward easygoing mid-range
+// places; Tiffin Pop toward quick, casual, low-cost ones.
 const LOOK_TASTE = {
-  calm: { crowd: { calm: 1, busy: -3 }, tier: { high: 2, local: -1 } },
-  social: { crowd: {}, tier: { high: 1, mid: 1, local: -2 } },
-  pop: { crowd: { busy: 1 }, tier: { local: 3, mid: 1, high: -3 } },
+  calm: {
+    tier: { high: 3, mid: 1, local: -6 },
+    crowd: { calm: 3, busy: -5 },
+    vibe: { quiet: 3, lively: -4 },
+    perRatingPoint: 4,
+  },
+  social: {
+    tier: { mid: 3, high: 0, local: -2 },
+    crowd: { calm: 1, busy: -2 },
+    vibe: { quiet: 0, lively: -1 },
+    unknownVibe: 2,
+    perRatingPoint: 0,
+  },
+  pop: {
+    tier: { local: 4, mid: 1, high: -10 },
+    crowd: { busy: 3, calm: -3 },
+    vibe: { lively: 1, quiet: -2 },
+    cheap: 3,
+    quick: 3,
+    perRatingPoint: 0,
+  },
 };
 
-function lookTaste(r, look, why) {
+const QUICK_CUISINES =
+  /south indian|north indian|biryani|chaat|street food|fast food|rolls|momos/i;
+
+function lookTaste(r, look) {
   const taste = LOOK_TASTE[look];
-  if (!taste) return 0;
-  const tierGain = taste.tier[r.tier] || 0;
-  if (tierGain > 0 && r.tier === 'high') why.push(TIER_COPY.high);
-  if (tierGain > 0 && r.tier === 'local') why.push('Likely casual');
-  return tierGain + (taste.crowd[r.crowd] || 0);
+  if (!taste) return { score: 0, why: [] };
+  const why = [];
+  let score = (taste.tier[r.tier] || 0) + (taste.crowd[r.crowd] || 0);
+  score += r.vibe ? taste.vibe[r.vibe] || 0 : taste.unknownVibe || 0;
+  if (Number.isFinite(r.rating)) {
+    score += (r.rating - WEIGHTS.baseRating) * taste.perRatingPoint;
+  }
+
+  if (look === 'calm') {
+    if (r.vibe === 'quiet') why.push(VIBE_GUESS_COPY.quiet);
+    if (r.tier === 'high') why.push(TIER_COPY.high);
+    if (r.crowd === 'calm') why.push('Likely less crowded');
+  }
+  if (look === 'social' && r.tier === 'mid' && r.vibe !== 'lively') {
+    why.push(VIBE_COPY.balanced);
+  }
+  if (look === 'pop') {
+    const quick = QUICK_CUISINES.test((r.cuisineNames || []).join(' '));
+    if (quick && r.tier !== 'high') score += taste.quick;
+    if (r.costForTwo && r.costForTwo <= 700) score += taste.cheap;
+    if (r.tier === 'local') why.push('Likely casual');
+    if (quick && r.tier !== 'high') why.push('Quick bite');
+  }
+  return { score, why };
+}
+
+// Who is coming also shapes the pick, since Dineout says nothing about who a
+// place suits: a date leans to intimate, upscale, specialty rooms; a small
+// family to relaxed Indian places away from pubs; a big table to roomy,
+// mid-priced Indian places; friends to lively bars; work to quiet, polished
+// rooms. The tags are estimates, so they say "Likely".
+const BAR_WORDS = /\b(pub|bar|brew\w*|lounge|taproom|club)\b/i;
+const INDIAN = /indian|biryani|mughlai|andhra|kerala|chettinad|punjabi/i;
+const SPECIALTY =
+  /italian|japanese|sushi|european|mediterranean|french|continental|asian/i;
+
+const COMPANY_TASTE = {
+  date: {
+    tier: { high: 4, mid: 2, local: -2 },
+    vibe: { quiet: 6, lively: -6 },
+    crowd: { calm: 4, busy: -8 },
+    specialty: 6,
+    indian: -2,
+    bar: 2,
+    tag: 'Likely good for couples',
+  },
+  'small-family': {
+    tier: { mid: 6, high: -4, local: 2 },
+    vibe: { quiet: 2, lively: -4 },
+    crowd: { busy: -4 },
+    specialty: 0,
+    indian: 6,
+    bar: -8,
+    tag: 'Likely family friendly',
+  },
+  'big-family': {
+    tier: { mid: 6, local: 2, high: 0 },
+    vibe: { lively: 2 },
+    crowd: {},
+    specialty: -2,
+    indian: 6,
+    bar: -6,
+    tag: 'Likely good for big groups',
+  },
+  friends: {
+    tier: { mid: 2 },
+    vibe: { lively: 6, quiet: -2 },
+    crowd: { busy: 2 },
+    specialty: 0,
+    indian: 0,
+    bar: 6,
+    tag: 'Likely good for groups',
+  },
+  work: {
+    tier: { high: 1, mid: 6, local: -4 },
+    vibe: { quiet: 6, lively: -6 },
+    crowd: { calm: 4, busy: -6 },
+    specialty: 0,
+    indian: 0,
+    bar: -4,
+    tag: 'Likely easy to talk',
+  },
+};
+
+function companyTaste(r, company) {
+  const taste = COMPANY_TASTE[company];
+  if (!taste) return { score: 0, why: [] };
+  const text = `${r.name} ${(r.cuisineNames || []).join(' ')}`;
+  const bar = r.features.includes('bar') || BAR_WORDS.test(text);
+  let score =
+    (taste.tier[r.tier] || 0) +
+    (taste.crowd[r.crowd] || 0) +
+    (r.vibe ? taste.vibe[r.vibe] || 0 : 0);
+  if (SPECIALTY.test(text)) score += taste.specialty;
+  if (INDIAN.test(text)) score += taste.indian;
+  if (bar) score += taste.bar;
+  if (company === 'work') {
+    if (r.features.includes('wifi')) score += 4;
+    if (/cafe|café|coffee|bistro/i.test(text)) score += 4;
+  }
+  return { score, why: score >= 10 ? [taste.tag] : [] };
 }
 
 export function rankRestaurants(list, prefs) {

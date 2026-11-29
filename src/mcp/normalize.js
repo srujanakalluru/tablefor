@@ -12,6 +12,7 @@ const CUISINE_PATTERNS = [
 
 const AMENITY_PATTERNS = [
   [/alcohol|bar\b/i, 'bar'],
+  [/wi-?fi/i, 'wifi'],
 ];
 
 function matchLabels(values, patterns) {
