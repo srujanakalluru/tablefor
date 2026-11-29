@@ -45,16 +45,16 @@ export const LOOKS = [
   {
     id: 'social',
     label: 'Social Club',
-    vibe: 'lively',
+    vibe: 'balanced',
     blurb: 'Lively and stylish',
-    swatch: ['#f4ad3d', '#cdbcfa', '#453d63', '#f3ece3'],
+    swatch: ['#f4ad3d', '#ece3f8', '#fbe3ef', '#2a2342'],
   },
   {
     id: 'pop',
     label: 'Tiffin Pop',
     vibe: 'lively',
     blurb: 'Bright and loud',
-    swatch: ['#e9452f', '#2fbf8f', '#7cc4ff', '#121212'],
+    swatch: ['#d9503a', '#c9efdf', '#dcefff', '#121212'],
   },
 ];
 

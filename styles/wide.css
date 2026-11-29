@@ -13,6 +13,10 @@
   grid-column: 1 / -1;
 }
 
+.brand {
+  font-size: 2.8rem;
+}
+
 .hero h1 {
   font-size: 2.1rem;
 }

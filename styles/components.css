@@ -464,28 +464,6 @@
   border: 1px solid var(--line-strong);
 }
 
-.card-reserve {
-  margin-top: 0.6rem;
-}
-
-.reserve {
-  display: grid;
-  gap: 0.6rem;
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px dashed var(--dash);
-}
-
-.reserve-note {
-  font-size: 0.92rem;
-}
-
-.reserve-guests {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
 .card-placeholder {
   box-shadow: none;
   border: 1px dashed var(--dash);
@@ -537,4 +515,34 @@
   .is-loading .card-placeholder {
     animation: none;
   }
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.pager-number,
+.pager-current {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  border-radius: 99px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.pager-number {
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+}
+
+.pager-current {
+  background: var(--sage);
+  color: var(--on-sage);
 }

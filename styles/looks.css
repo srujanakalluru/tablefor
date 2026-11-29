@@ -1,121 +1,367 @@
 /* Looks change colors only: type, sizes and spacing are shared. */
 
-/* Social Club: dark plum with gold. */
+/* Calm Table: soft palm silhouettes sway in the bottom corners, on fixed
+   layers behind the content that never take clicks. */
+[data-look='calm'] body::before,
+[data-look='calm'] body::after {
+  position: fixed;
+  bottom: -20px;
+  z-index: -1;
+  width: clamp(140px, 22vw, 300px);
+  aspect-ratio: 2 / 3;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300'%3E%3Cpath d='M100 300C96 240 92 180 104 120' fill='none' stroke='%233d6b56' stroke-width='9' stroke-linecap='round'/%3E%3Cg fill='%233d6b56'%3E%3Cpath d='M104 118C70 95 40 100 20 125C50 110 78 112 104 118Z'/%3E%3Cpath d='M104 118C80 80 55 60 30 62C60 75 85 92 104 118Z'/%3E%3Cpath d='M104 118C110 75 125 50 150 40C132 62 118 90 104 118Z'/%3E%3Cpath d='M104 118C140 95 170 100 190 125C160 112 132 112 104 118Z'/%3E%3Cpath d='M104 118C130 85 160 72 185 78C155 88 130 100 104 118Z'/%3E%3Cpath d='M104 118C92 90 95 60 110 40C105 70 106 95 104 118Z'/%3E%3C/g%3E%3C/svg%3E") bottom / contain no-repeat;
+  opacity: 0.13;
+  pointer-events: none;
+  content: '';
+  transform-origin: 50% 100%;
+  animation: calm-sway 14s ease-in-out infinite alternate;
+}
+
+[data-look='calm'] body::before {
+  left: -30px;
+}
+
+[data-look='calm'] body::after {
+  right: -40px;
+  width: clamp(110px, 17vw, 230px);
+  transform: scaleX(-1);
+  animation-name: calm-sway-mirrored;
+  animation-duration: 17s;
+}
+
+@keyframes calm-sway {
+  from {
+    transform: rotate(-1.5deg);
+  }
+
+  to {
+    transform: rotate(1.5deg);
+  }
+}
+
+@keyframes calm-sway-mirrored {
+  from {
+    transform: scaleX(-1) rotate(-1.5deg);
+  }
+
+  to {
+    transform: scaleX(-1) rotate(1.5deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-look='calm'] body::before,
+  [data-look='calm'] body::after {
+    animation: none;
+  }
+}
+
+/* Social Club: party pastels that work by day and night - lavender and
+   blush with gold, plum text and a mirror ball. */
 [data-look='social'] {
-  --bg: #2a2342;
-  --card: #373052;
-  --ink: #f3ece3;
-  --muted: #cbc2dc;
+  --bg: #f5effc;
+  --card: #ffffff;
+  --ink: #2a2342;
+  --muted: #5f5677;
   --sage: #f4ad3d;
-  --sage-soft: #453d63;
-  --blush: #453d63;
-  --line: rgba(255, 255, 255, 0.16);
-  --line-strong: rgba(255, 255, 255, 0.22);
-  --accent-warm: #cdbcfa;
-  --focus: #f4ad3d;
+  --sage-soft: #fbeed6;
+  --blush: #fbe3ef;
+  --line: rgba(42, 35, 66, 0.14);
+  --line-strong: rgba(42, 35, 66, 0.22);
+  --accent-warm: #b0307a;
+  --focus: #8a5cf0;
   --on-sage: #2a2342;
-  --tile-on: #453d63;
-  --note-bg: #453d63;
-  --dash: rgba(255, 255, 255, 0.24);
-  --backdrop: rgba(0, 0, 0, 0.65);
-  color-scheme: dark;
+  --tile-on: #fff6e6;
+  --note-bg: #ece3f8;
+  --dash: rgba(42, 35, 66, 0.28);
+  --backdrop: rgba(42, 35, 66, 0.5);
+  --shadow: 0 1px 2px rgba(42, 35, 66, 0.06),
+    0 8px 24px -16px rgba(42, 35, 66, 0.3);
 }
 
 [data-look='social'] body {
   background:
-    radial-gradient(900px 500px at 85% -10%, rgba(244, 173, 61, 0.16),
+    radial-gradient(900px 500px at 85% -10%, rgba(244, 173, 61, 0.1),
       transparent 60%),
-    radial-gradient(700px 500px at -10% 30%, rgba(205, 188, 250, 0.16),
+    radial-gradient(700px 500px at -10% 30%, rgba(255, 150, 200, 0.1),
       transparent 60%),
-    var(--bg);
+    linear-gradient(160deg, #f5effc, #fbeef5);
   background-attachment: fixed;
 }
 
-[data-look='social'] .tile[aria-pressed='false'],
-[data-look='social'] .look[aria-pressed='false'] {
-  border-color: rgba(255, 255, 255, 0.1);
+/* Solid lavender disco balls, drawn like the palm trees, hang only where
+   there is no text: a small cluster in the empty right side of the header,
+   and one large ball in the side margin once the content column leaves
+   room. Neither takes clicks. */
+[data-look='social'] body::before,
+[data-look='social'] body::after {
+  z-index: -1;
+  opacity: 0.13;
+  pointer-events: none;
+  content: '';
+  transform-origin: 50% 0;
+  animation: social-sway 12s ease-in-out infinite alternate;
 }
 
-[data-look='social'] .chip[aria-pressed='false'] {
-  background: rgba(255, 255, 255, 0.03);
+[data-look='social'] body::before {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  width: 140px;
+  height: 70px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 100'%3E%3Cpath d='M150 0V24' stroke='%238a5cf0' stroke-width='2'/%3E%3Ccircle cx='150' cy='50' r='26' fill='%238a5cf0'/%3E%3Cpath d='M124 32.7h52M124 41.3h52M124 50.0h52M124 58.7h52M124 67.3h52M150 24v52M135.7 28.4c-7.8 14.3-7.8 28.6 0 43.2M164.3 28.4c7.8 14.3 7.8 28.6 0 43.2' fill='none' stroke='%23f5effc' stroke-width='1.6'/%3E%3Cpath d='M139.6 37.0l2 5 5 2-5 2-2 5-2-5-5-2 5-2z' fill='%23f5effc'/%3E%3Cpath d='M96 0V20' stroke='%238a5cf0' stroke-width='2'/%3E%3Ccircle cx='96' cy='36' r='16' fill='%238a5cf0'/%3E%3Cpath d='M80 25.3h32M80 30.7h32M80 36.0h32M80 41.3h32M80 46.7h32M96 20v32M87.2 22.7c-4.8 8.8-4.8 17.6 0 26.6M104.8 22.7c4.8 8.8 4.8 17.6 0 26.6' fill='none' stroke='%23f5effc' stroke-width='1.6'/%3E%3Cpath d='M89.6 28.0l2 5 5 2-5 2-2 5-2-5-5-2 5-2z' fill='%23f5effc'/%3E%3C/svg%3E") right top / contain no-repeat;
+}
+
+@media (min-width: 900px) {
+  [data-look='social'] body::before {
+    right: 20px;
+    width: 196px;
+    height: 98px;
+  }
+}
+
+@media (min-width: 1440px) {
+  [data-look='social'] body::after {
+    position: fixed;
+    top: 0;
+    right: calc(50% + 615px);
+    width: 100px;
+    height: 143px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 200'%3E%3Cpath d='M70 0V51' stroke='%238a5cf0' stroke-width='2'/%3E%3Ccircle cx='70' cy='95' r='44' fill='%238a5cf0'/%3E%3Cpath d='M26 65.7h88M26 80.3h88M26 95.0h88M26 109.7h88M26 124.3h88M70 51v88M45.8 58.5c-13.2 24.2-13.2 48.4 0 73.0M94.2 58.5c13.2 24.2 13.2 48.4 0 73.0' fill='none' stroke='%23f5effc' stroke-width='1.6'/%3E%3Cpath d='M52.4 73.0l2 5 5 2-5 2-2 5-2-5-5-2 5-2z' fill='%23f5effc'/%3E%3C/svg%3E") center top / contain no-repeat;
+    animation-duration: 15s;
+  }
+}
+
+@keyframes social-sway {
+  from {
+    transform: rotate(-1.5deg);
+  }
+
+  to {
+    transform: rotate(1.5deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-look='social'] body::before,
+  [data-look='social'] body::after {
+    animation: none;
+  }
+}
+
+[data-look='social'] .brand {
+  background: #ece3f8;
+  box-shadow: inset 0 0 0 2px var(--ink), 3px 3px 0 #f4ad3d;
+  color: var(--ink);
 }
 
 [data-look='social'] .tile[aria-pressed='true']::after {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232a2342' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12l4 4 8-8'/%3E%3C/svg%3E");
 }
 
+/* Gold is too light for text on pale backgrounds, so text uses deep amber. */
+[data-look='social'] .icon,
+[data-look='social'] .btn-ghost {
+  color: #8a5a10;
+}
+
 [data-look='social'] .card-mono {
-  background: hsl(var(--hue) 30% 22%);
-  color: hsl(var(--hue) 70% 78%);
+  background: hsl(var(--hue) 70% 92%);
+  color: hsl(var(--hue) 45% 32%);
 }
 
 [data-look='social'] .why span {
-  background: rgba(244, 173, 61, 0.14);
-  color: #f4ad3d;
+  background: #fbeed6;
+  color: #7a4f0e;
 }
 
-/* Tiffin Pop: saffron and chili on white with ink lines. */
+/* Tiffin Pop: quick and punchy, with thin ink outlines, small offset
+   shadows and saffron, chili, mint and sky accents. Outlines and shadows are
+   drawn with box-shadow so no text moves or re-wraps. */
 [data-look='pop'] {
-  --bg: #fbfaf4;
+  --bg: #fff6dc;
   --card: #ffffff;
   --ink: #121212;
-  --muted: #4a4a4a;
-  --sage: #e9452f;
+  --muted: #3a3a3a;
+  --sage: #d9503a;
   --sage-soft: #fff3cf;
   --blush: #ff9ec7;
   --line: #121212;
   --line-strong: #121212;
   --accent-warm: #c4301c;
-  --focus: #e9452f;
+  --focus: #1f8fff;
   --on-sage: #ffffff;
-  --tile-on: #ffb21e;
-  --note-bg: #fff3cf;
+  --tile-on: #ffc552;
+  --note-bg: #ffffff;
   --dash: #121212;
   --backdrop: rgba(18, 18, 18, 0.6);
+  --pop-outline: inset 0 0 0 1.5px var(--ink);
+  --shadow: var(--pop-outline), 2px 2px 0 var(--ink);
 }
 
 [data-look='pop'] .brand {
-  padding: 2px 10px;
-  border-radius: 10px;
-  background: #ffb21e;
-  box-shadow: inset 0 0 0 2px var(--ink), 2px 2px 0 var(--ink);
+  background: #ffc552;
+  box-shadow: inset 0 0 0 2px var(--ink), 3px 3px 0 var(--ink);
   color: var(--ink);
 }
 
+[data-look='pop'] .tile,
+[data-look='pop'] .look,
+[data-look='pop'] .card,
+[data-look='pop'] .panel {
+  border-color: transparent;
+  box-shadow: var(--shadow);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+
 [data-look='pop'] .connect {
-  background: #2fbf8f;
+  border-color: transparent;
+  background: #c9efdf;
+  box-shadow: var(--shadow);
+}
+
+[data-look='pop'] .panel {
+  background: #dcefff;
+}
+
+[data-look='pop'] .tile:hover,
+[data-look='pop'] .look:hover {
+  box-shadow: var(--pop-outline), 3px 3px 0 var(--ink);
 }
 
 [data-look='pop'] .tile[aria-pressed='true'],
 [data-look='pop'] .look[aria-pressed='true'] {
-  background: #ffb21e;
+  border-color: transparent;
+  background: #ffc552;
+  box-shadow: var(--pop-outline), 1px 1px 0 var(--ink);
+  transform: translate(1px, 1px);
 }
 
 [data-look='pop'] .tile[aria-pressed='true']::after {
   background-color: var(--ink);
 }
 
+[data-look='pop'] .chip,
+[data-look='pop'] .btn {
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--ink), 1.5px 1.5px 0 var(--ink);
+}
+
 [data-look='pop'] .chip[aria-pressed='true'] {
   background: var(--ink);
-  color: #ffb21e;
+  box-shadow: inset 0 0 0 1.5px var(--ink), 1px 1px 0 var(--ink);
+  color: #ffc552;
+}
+
+[data-look='pop'] .btn {
+  background: #c8432f;
+  color: #ffffff;
 }
 
 [data-look='pop'] .panel-chevron {
   background: var(--ink);
-  color: #ffb21e;
+  color: #ffc552;
 }
 
 [data-look='pop'] .icon {
-  background: #ffb21e;
+  background: #ffe3a3;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
   color: var(--ink);
 }
 
+[data-look='pop'] .results-note {
+  box-shadow: var(--pop-outline);
+  color: var(--ink);
+}
+
+[data-look='pop'] .card-photo {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
 [data-look='pop'] .card-mono {
-  background: hsl(var(--hue) 85% 68%);
+  background: hsl(var(--hue) 70% 78%);
   color: var(--ink);
 }
 
 [data-look='pop'] .why span {
   background: #fff3cf;
+  box-shadow: inset 0 0 0 1px var(--ink);
   color: var(--ink);
 }
+
+/* Tiffin Pop: two dishes rest in the bottom corners like the Calm Table palm
+   trees: idli and dosa on the left, chole bhature on the right, on fixed
+   layers behind the content that never take clicks. */
+[data-look='pop'] body::before,
+[data-look='pop'] body::after {
+  position: fixed;
+  bottom: -10px;
+  z-index: -1;
+  width: clamp(150px, 24vw, 320px);
+  aspect-ratio: 5 / 3;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 180'%3E%3Cg fill='%23d9503a'%3E%3Cellipse cx='150' cy='148' rx='142' ry='28'/%3E%3C/g%3E%3Cpath d='M24 146c40 14 212 14 252 0' fill='none' stroke='%23fff6dc' stroke-width='3' stroke-linecap='round'/%3E%3Cg fill='%23d9503a'%3E%3Cpath d='M18 132L226 64l18 56z'/%3E%3C/g%3E%3Cpath d='M60 120l8-12M104 106l8-13M148 92l8-13M192 78l8-12' fill='none' stroke='%23fff6dc' stroke-width='4' stroke-linecap='round'/%3E%3Cg fill='%23d9503a'%3E%3Cpath d='M52 138a34 30 0 0 1 68 0z'/%3E%3Cpath d='M112 142a32 28 0 0 1 64 0z'/%3E%3C/g%3E%3Cpath d='M66 128q20-8 40 0M126 132q18-7 36 0' fill='none' stroke='%23fff6dc' stroke-width='3' stroke-linecap='round'/%3E%3Cg fill='%23d9503a'%3E%3Cpath d='M206 120h76l-8 26h-60z'/%3E%3Cellipse cx='244' cy='120' rx='38' ry='7'/%3E%3C/g%3E%3Cpath d='M214 120h60' fill='none' stroke='%23fff6dc' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") bottom / contain no-repeat;
+  opacity: 0.13;
+  pointer-events: none;
+  content: '';
+  animation: pop-bob 4s ease-in-out infinite alternate;
+}
+
+[data-look='pop'] body::before {
+  left: -20px;
+}
+
+[data-look='pop'] body::after {
+  right: -20px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 180'%3E%3Cg fill='%23d9503a'%3E%3Cellipse cx='150' cy='148' rx='142' ry='28'/%3E%3C/g%3E%3Cpath d='M24 146c40 14 212 14 252 0' fill='none' stroke='%23fff6dc' stroke-width='3' stroke-linecap='round'/%3E%3Cg fill='%23d9503a'%3E%3Cellipse cx='98' cy='92' rx='74' ry='50'/%3E%3Cellipse cx='176' cy='104' rx='62' ry='42'/%3E%3C/g%3E%3Cpath d='M48 78q30-18 60-6M132 92q24-14 50-4' fill='none' stroke='%23fff6dc' stroke-width='4' stroke-linecap='round'/%3E%3Cg fill='%23d9503a'%3E%3Cpath d='M206 118h78l-8 28h-62z'/%3E%3Cellipse cx='245' cy='118' rx='39' ry='8'/%3E%3Ccircle cx='226' cy='110' r='7'/%3E%3Ccircle cx='242' cy='106' r='7'/%3E%3Ccircle cx='258' cy='110' r='7'/%3E%3Ccircle cx='234' cy='103' r='6'/%3E%3Ccircle cx='251' cy='101' r='6'/%3E%3C/g%3E%3Cpath d='M214 118h62' fill='none' stroke='%23fff6dc' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  animation-delay: -2s;
+}
+
+@keyframes pop-bob {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-look='pop'] body::before,
+  [data-look='pop'] body::after {
+    animation: none;
+  }
+}
+
+/* Each look moves at its own pace: Calm Table settles slowly, Social Club
+   is unhurried, and Tiffin Pop snaps into place. */
+[data-look='calm'] .tile,
+[data-look='calm'] .look,
+[data-look='calm'] .chip,
+[data-look='calm'] .btn {
+  transition: transform 0.35s, border-color 0.35s, background-color 0.35s,
+    color 0.35s;
+}
+
+[data-look='social'] .tile,
+[data-look='social'] .look,
+[data-look='social'] .chip,
+[data-look='social'] .btn {
+  transition: transform 0.22s, border-color 0.22s, background-color 0.22s,
+    color 0.22s;
+}
+
+[data-look='pop'] .chip,
+[data-look='pop'] .btn {
+  transition: transform 0.08s, box-shadow 0.08s, background-color 0.08s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-look] .tile,
+  [data-look] .look,
+  [data-look] .chip,
+  [data-look] .btn {
+    transition: none;
+  }
+}
+
