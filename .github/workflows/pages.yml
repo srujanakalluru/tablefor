@@ -1,0 +1,50 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Version script and style URLs
+        run: |
+          python3 - <<'PY'
+          import glob, json, os, re
+          sha = os.environ['GITHUB_SHA'][:10]
+          base = os.environ['PAGE_BASE'].rstrip('/') + '/'
+          imports = {
+              base + f: f'{base}{f}?v={sha}'
+              for f in sorted(glob.glob('src/**/*.js', recursive=True))
+          }
+          html = open('index.html').read()
+          html = re.sub(r'(src|href)="((?:src|styles)/[^"?]+)"',
+                        rf'\1="\2?v={sha}"', html)
+          tag = '<script type="importmap">' + json.dumps({'imports': imports}) + '</script>'
+          html = html.replace('<script type="module"', tag + '\n  <script type="module"', 1)
+          open('index.html', 'w').write(html)
+          PY
+        env:
+          PAGE_BASE: ${{ steps.pages.outputs.base_url }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
