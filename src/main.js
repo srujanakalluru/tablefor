@@ -1,7 +1,7 @@
 import { PRESETS } from './config.js';
 import { describePlace, getDevicePosition } from './location.js';
 import { rankRestaurants } from './matching.js';
-import { createSampleSource } from './mcp/client.js';
+import { connectDineout, createSampleSource } from './mcp/client.js';
 import { pickOnMap } from './map.js';
 import { renderPage } from './views.js';
 
@@ -23,6 +23,7 @@ const state = {
   musts: [...PRESETS['small-family'].musts],
   location: null,
   locationError: '',
+  connectError: '',
   restaurants: [],
   loading: false,
   loadFailed: false,
@@ -55,6 +56,14 @@ async function useMapLocation() {
     state.locationError = '';
   } catch {
     state.locationError = 'The map could not load. Check your connection.';
+  }
+}
+
+async function connect() {
+  try {
+    await connectDineout();
+  } catch {
+    state.connectError = 'Sign-in with Swiggy is not available yet.';
   }
 }
 
@@ -123,6 +132,7 @@ app.addEventListener('click', async (event) => {
   else if (set) state[set] = value;
   if (toggle) toggleChoice(toggle, value);
   if (action === 'toggle-filters') state.filtersOpen = !state.filtersOpen;
+  if (action === 'connect') await connect();
   if (action === 'near-me') await useDeviceLocation();
   if (action === 'pick-map') await useMapLocation();
   if (state.location !== previousLocation) await loadRestaurants();

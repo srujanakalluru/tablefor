@@ -99,6 +99,19 @@ function restaurantCard({ restaurant: r, why }) {
     </article>`;
 }
 
+function connectCard({ connectError }) {
+  const error = connectError
+    ? `<p class="note">${escapeHtml(connectError)}</p>`
+    : '';
+  return `
+    <section class="connect">
+      <span class="connect-logo" aria-hidden="true">S</span>
+      <span class="connect-name">Swiggy Dineout</span>
+      <button type="button" class="btn" data-action="connect">Connect</button>
+      ${error}
+    </section>`;
+}
+
 function resultsSection({ status, ranked, meal, vibe }) {
   const message = status === 'ready' && !ranked.length ? 'empty' : status;
   if (message !== 'ready') {
@@ -212,6 +225,7 @@ export function renderPage(state) {
         <h1>Where shall we eat?</h1>
       </section>
       <div class="picker">
+        ${connectCard(state)}
         ${step('Who’s coming?', company)}
         ${step('Where are you?', locationStep(state))}
         ${step('What’s the meal?', meal)}

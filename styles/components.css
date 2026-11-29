@@ -362,3 +362,35 @@
 .card-offer {
   color: var(--accent-warm);
 }
+
+.connect {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 10px;
+  border: 1px dashed #b9cbbf;
+  border-radius: 22px;
+  background: var(--card);
+}
+
+.connect-logo {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--swiggy);
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+.connect-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.connect .note {
+  grid-column: 1 / -1;
+}
