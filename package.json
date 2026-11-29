@@ -1,0 +1,10 @@
+{
+  "name": "table-for",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Restaurant planner that connects to your own Swiggy Dineout MCP",
+  "scripts": {
+    "start": "python3 -m http.server 5173"
+  }
+}
