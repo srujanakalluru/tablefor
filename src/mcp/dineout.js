@@ -1,8 +1,8 @@
-import { CUISINES } from '../config.js';
+import { CUISINES, SWIGGY_API } from '../config.js';
 import { AuthError, getAccessToken } from './auth.js';
 import { normalizeDineoutList } from './normalize.js';
 
-const ENDPOINT = 'https://mcp.swiggy.com/dineout';
+const ENDPOINT = `${SWIGGY_API || 'https://mcp.swiggy.com'}/dineout`;
 const SEARCH_TERMS = [...CUISINES, 'cafe', 'bar'];
 const DETAIL_LIMIT = 24;
 

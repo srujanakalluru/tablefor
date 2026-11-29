@@ -1,6 +1,10 @@
 // Per-visitor Swiggy sign-in: OAuth 2.1 with PKCE and dynamic client
 // registration. Tokens stay in this browser only.
+import { SWIGGY_API } from '../config.js';
+
+// The connect page is opened in the browser, so it always uses Swiggy itself.
 const BASE = 'https://mcp.swiggy.com';
+const API = SWIGGY_API || BASE;
 const STORE = 'table-for:swiggy';
 const PENDING = 'table-for:swiggy-pending';
 const EXPIRY_MARGIN_MS = 60 * 1000;
@@ -65,7 +69,7 @@ async function challengeOf(verifier) {
 
 async function post(path, body) {
   try {
-    return await fetch(BASE + path, {
+    return await fetch(API + path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -196,7 +200,7 @@ export async function signOut() {
   save(current?.client ? { client: current.client } : null);
   if (!current?.tokens) return;
   try {
-    await fetch(BASE + '/auth/logout', {
+    await fetch(API + '/auth/logout', {
       method: 'POST',
       headers: { Authorization: `Bearer ${current.tokens.access}` },
     });

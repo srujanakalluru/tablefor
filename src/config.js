@@ -72,3 +72,8 @@ export const LOOKS = [
     swatch: ['#e9452f', '#2fbf8f', '#7cc4ff', '#121212'],
   },
 ];
+
+// Where the site reaches Swiggy from the browser. Swiggy does not answer
+// browser requests directly, so this is the address of the worker/ proxy.
+export const SWIGGY_API =
+  'https://tablefor-swiggy.srujanakalluru.workers.dev';
