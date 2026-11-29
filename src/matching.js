@@ -112,6 +112,8 @@ export function scoreRestaurant(r, p) {
     score += WEIGHTS.busyForFriends;
   }
 
+  score += lookTaste(r, p.look, why);
+
   p.musts.forEach((m) => why.push(FEATURE_COPY[m]));
 
   const rating = Number.isFinite(r.rating) ? r.rating : WEIGHTS.baseRating;
@@ -122,6 +124,29 @@ export function scoreRestaurant(r, p) {
   if (score < WEIGHTS.minimum) return { out: 'weak fit' };
 
   return { score, why: [...new Set(why)].slice(0, 4) };
+}
+
+// Each look nudges the ranking toward its own kind of place.
+const LOOK_TASTE = {
+  calm: { vibe: { quiet: 2, lively: -2 }, crowd: { calm: 1, busy: -3 },
+    tier: { high: 2, local: -1 } },
+  social: { vibe: { lively: 2, quiet: -1 }, crowd: {},
+    tier: { high: 1, mid: 1, local: -2 } },
+  pop: { vibe: { lively: 1 }, crowd: { busy: 1 },
+    tier: { local: 3, mid: 1, high: -3 } },
+};
+
+function lookTaste(r, look, why) {
+  const taste = LOOK_TASTE[look];
+  if (!taste) return 0;
+  const vibeGain = taste.vibe[r.vibe] || 0;
+  const tierGain = taste.tier[r.tier] || 0;
+  if (vibeGain > 0 && r.vibe) {
+    why.push((r.vibeGuessed ? VIBE_GUESS_COPY : VIBE_COPY)[r.vibe]);
+  }
+  if (tierGain > 0 && r.tier === 'high') why.push(TIER_COPY.high);
+  if (tierGain > 0 && r.tier === 'local') why.push('Likely casual');
+  return vibeGain + tierGain + (taste.crowd[r.crowd] || 0);
 }
 
 export function rankRestaurants(list, prefs) {

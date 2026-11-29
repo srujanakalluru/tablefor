@@ -111,8 +111,8 @@ function focusSelector({ set, toggle, value, action }) {
 // Rendering replaces the markup, so keyboard focus is put back afterwards.
 function render() {
   const selector = focusSelector(document.activeElement.dataset);
-  const { meal, company, vibe, cuisines, musts, maxKm } = state;
-  const prefs = { meal, company, vibe, cuisines, musts, maxKm };
+  const { meal, company, vibe, cuisines, musts, maxKm, look } = state;
+  const prefs = { meal, company, vibe, cuisines, musts, maxKm, look };
   app.innerHTML = renderPage({
     ...state,
     status: resultsStatus(),
