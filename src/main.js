@@ -58,15 +58,28 @@ function setCompany(id) {
   state.musts = [...PRESETS[id].musts];
 }
 
+const LOCATION_ERRORS = {
+  denied:
+    'Location is off for this site. Click the icon left of the address bar, ' +
+    'set Location to Allow, then reload. On a Mac, also check System ' +
+    'Settings > Privacy & Security > Location Services for your browser. ' +
+    'Or pick on the map.',
+  unavailable:
+    'Your device could not work out where you are. Check that Location ' +
+    'Services is on, or pick on the map.',
+  timeout: 'Finding your location took too long. Try again or pick on the map.',
+  unsupported: 'This browser cannot share your location. Pick on the map.',
+};
+
 async function useDeviceLocation() {
   try {
     const position = await getDevicePosition();
     const label = await describePlace(position);
     state.location = { source: 'device', ...position, label };
     state.locationError = '';
-  } catch {
+  } catch (error) {
     state.locationError =
-      'Location is blocked. Allow it in your browser or pick on the map.';
+      LOCATION_ERRORS[error.kind] || LOCATION_ERRORS.unavailable;
   }
 }
 
